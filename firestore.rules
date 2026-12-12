@@ -1,0 +1,315 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['auto', 'en', 'hi', 'mr'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.assistantName is string && data.assistantName.size() >= 1 && data.assistantName.size() <= 40 &&
+             data.wakePhrase is string && data.wakePhrase.size() >= 1 && data.wakePhrase.size() <= 60 &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0 &&
+             data.voicePitch is number && data.voicePitch >= 0.5 && data.voicePitch <= 2.0 &&
+             (!('preferredVoiceName' in data) || (data.preferredVoiceName is string && data.preferredVoiceName.size() <= 120)) &&
+             data.continuousMode is bool &&
+             data.darkThemeMode is string && data.darkThemeMode in ['system', 'dark', 'light'] &&
+             (!('homeCity' in data) || (data.homeCity is string && data.homeCity.size() <= 80)) &&
+             (!('wakePhrases' in data) || (data.wakePhrases is list && data.wakePhrases.size() <= 10 && (data.wakePhrases.size() == 0 || (data.wakePhrases[0] is string && data.wakePhrases[0].size() <= 60)))) &&
+             (!('wakeGreeting' in data) || (data.wakeGreeting is string && data.wakeGreeting.size() <= 120)) &&
+             (!('wakeUpAction' in data) || (data.wakeUpAction is string && data.wakeUpAction in ['listen', 'morning_briefing', 'good_morning_routine'])) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversationMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role is string && data.role in ['user', 'assistant'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             isValidLanguage(data.language) &&
+             data.mode is string && data.mode in ['online', 'offline', 'vision', 'routine'] &&
+             (!('actionSummary' in data) || (data.actionSummary is string && data.actionSummary.size() <= 300)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAutomationRoutine(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.triggerPhrase is string && data.triggerPhrase.size() >= 1 && data.triggerPhrase.size() <= 100 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+             data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 12 &&
+             data.steps[0] is string && data.steps[0].size() <= 240 &&
+             data.enabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSmartReminder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.dueLabel is string && data.dueLabel.size() <= 80 &&
+             data.completed is bool &&
+             data.priority is string && data.priority in ['low', 'normal', 'high'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomCommand(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.triggerPhrase is string && data.triggerPhrase.size() >= 1 && data.triggerPhrase.size() <= 100 &&
+             data.actionType is string && data.actionType in ['ai_prompt', 'open_app', 'open_url', 'device_action'] &&
+             data.actionTarget is string && data.actionTarget.size() >= 1 && data.actionTarget.size() <= 400 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemoryFact(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.category is string && data.category in ['preference', 'profile', 'routine', 'note'] &&
+             data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 400 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSmartDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.room is string && data.room.size() >= 1 && data.room.size() <= 60 &&
+             data.deviceType is string && data.deviceType in ['light', 'plug', 'thermostat', 'appliance', 'tv'] &&
+             data.powerState is string && data.powerState in ['on', 'off'] &&
+             data.targetValue is int && data.targetValue >= 0 && data.targetValue <= 100 &&
+             (!('webhookEndpoint' in data) || (data.webhookEndpoint is string && data.webhookEndpoint.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER PROFILE & PRIVATE SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'assistantName', 'wakePhrase', 'preferredLanguage',
+                         'voiceSpeed', 'voicePitch', 'continuousMode', 'darkThemeMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'assistantName', 'wakePhrase', 'preferredLanguage',
+                         'voiceSpeed', 'voicePitch', 'preferredVoiceName', 'continuousMode',
+                         'darkThemeMode', 'homeCity', 'wakePhrases', 'wakeGreeting',
+                         'wakeUpAction', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'assistantName', 'wakePhrase', 'preferredLanguage',
+                         'voiceSpeed', 'voicePitch', 'preferredVoiceName',
+                         'continuousMode', 'darkThemeMode', 'homeCity',
+                         'wakePhrases', 'wakeGreeting', 'wakeUpAction', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1. Conversation History
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'language', 'mode', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'language', 'mode', 'actionSummary', 'createdAt']) &&
+                         isValidConversationMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      // 2. Automation Routines
+      match /routines/{routineId} {
+        allow get: if isOwner(userId) && isValidId(routineId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(routineId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'triggerPhrase', 'description',
+                           'iconKey', 'steps', 'enabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'triggerPhrase', 'description',
+                           'iconKey', 'steps', 'enabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAutomationRoutine(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(routineId) &&
+                         isValidAutomationRoutine(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'triggerPhrase', 'description', 'iconKey', 'steps', 'enabled', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(routineId);
+      }
+
+      // 3. Smart Reminders
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'notes', 'dueLabel',
+                           'completed', 'priority', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'notes', 'dueLabel',
+                           'completed', 'priority', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSmartReminder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         isValidSmartReminder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'notes', 'dueLabel', 'completed', 'priority', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      // 4. Custom Commands
+      match /commands/{commandId} {
+        allow get: if isOwner(userId) && isValidId(commandId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(commandId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'triggerPhrase', 'actionType', 'actionTarget', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'triggerPhrase', 'actionType', 'actionTarget', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCustomCommand(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(commandId) &&
+                         isValidCustomCommand(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'triggerPhrase', 'actionType', 'actionTarget', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(commandId);
+      }
+
+      // 5. Personal Memory Facts
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'fact', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'fact', 'createdAt', 'updatedAt']) &&
+                         isValidMemoryFact(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidMemoryFact(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'fact', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // 6. Smart Home Devices
+      match /smart_devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'room', 'deviceType', 'powerState', 'targetValue', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'room', 'deviceType', 'powerState',
+                           'targetValue', 'webhookEndpoint', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSmartDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidSmartDevice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['powerState', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['targetValue', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'room', 'deviceType', 'powerState', 'targetValue', 'webhookEndpoint', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+    }
+  }
+}

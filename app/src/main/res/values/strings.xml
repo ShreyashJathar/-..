@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Sam</string>
+    <string name="auth_headline">Meet Sam</string>
+    <string name="auth_subtitle">Your multilingual AI voice assistant for custom wake-up commands, natural conversation, smart automation, AI vision, and Android device control.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="nav_voice">Sam</string>
+    <string name="nav_controls">Controls</string>
+    <string name="nav_vision">Vision</string>
+    <string name="nav_profile">Profile</string>
+    <string name="input_placeholder">Ask Sam in English, हिन्दी, or मराठी…</string>
+    <string name="status_online">ONLINE</string>
+    <string name="status_offline">OFFLINE</string>
+    <string name="qs_tile_ask_sam">Ask Sam</string>
+    <string name="bg_wake_channel_name">Sam Always-Ready Wake Service</string>
+    <string name="bg_wake_channel_desc">Keeps Sam listening for your wake-up phrases when the app is closed or on the lock screen.</string>
+</resources>

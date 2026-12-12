@@ -1,0 +1,396 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personalized assistant profile and voice/theme preferences for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the user."
+        },
+        "assistantName": {
+          "type": "string",
+          "description": "Custom display name for the personal assistant (1-40 chars)."
+        },
+        "wakePhrase": {
+          "type": "string",
+          "description": "Custom wake phrase to activate listening (1-60 chars)."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["auto", "en", "hi", "mr"],
+          "description": "Preferred speech recognition and response language."
+        },
+        "voiceSpeed": {
+          "type": "number",
+          "description": "TTS speaking rate between 0.5 and 2.0."
+        },
+        "voicePitch": {
+          "type": "number",
+          "description": "TTS pitch between 0.5 and 2.0."
+        },
+        "preferredVoiceName": {
+          "type": "string",
+          "description": "Optional Android TTS voice identifier."
+        },
+        "continuousMode": {
+          "type": "boolean",
+          "description": "Whether continuous conversation listening is enabled."
+        },
+        "darkThemeMode": {
+          "type": "string",
+          "enum": ["system", "dark", "light"],
+          "description": "UI theme preference."
+        },
+        "homeCity": {
+          "type": "string",
+          "description": "Optional default city for weather briefings."
+        },
+        "wakePhrases": {
+          "type": "array",
+          "description": "Optional list of up to 10 active wake-up phrases in English, Hindi, or Marathi."
+        },
+        "wakeGreeting": {
+          "type": "string",
+          "description": "Optional spoken greeting when Sam wakes up (0-120 chars)."
+        },
+        "wakeUpAction": {
+          "type": "string",
+          "enum": ["listen", "morning_briefing", "good_morning_routine"],
+          "description": "Optional action executed when a wake-up command triggers Sam."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "assistantName",
+        "wakePhrase",
+        "preferredLanguage",
+        "voiceSpeed",
+        "voicePitch",
+        "continuousMode",
+        "darkThemeMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Single message turn in the user's private assistant conversation history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Message speaker role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Transcript or assistant reply text (1-8000 chars)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["auto", "en", "hi", "mr"],
+          "description": "Detected or selected language."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["online", "offline", "vision", "routine"],
+          "description": "Execution mode that produced this message."
+        },
+        "actionSummary": {
+          "type": "string",
+          "description": "Optional summary of a device or automation action executed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "language", "mode", "createdAt"]
+    },
+    "AutomationRoutine": {
+      "title": "AutomationRoutine",
+      "description": "Multi-step voice or tap-triggered automation routine.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Routine title (1-80 chars)."
+        },
+        "triggerPhrase": {
+          "type": "string",
+          "description": "Voice phrase that runs this routine (1-100 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description (0-300 chars)."
+        },
+        "iconKey": {
+          "type": "string",
+          "description": "Icon identifier for UI rendering (1-40 chars)."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Ordered list of up to 12 routine step directives."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the routine is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "triggerPhrase",
+        "description",
+        "iconKey",
+        "steps",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SmartReminder": {
+      "title": "SmartReminder",
+      "description": "User reminder or study task managed by voice or UI.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Reminder title (1-160 chars)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes (0-500 chars)."
+        },
+        "dueLabel": {
+          "type": "string",
+          "description": "Human-readable due label (0-80 chars)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Completion status."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "normal", "high"],
+          "description": "Reminder priority level."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "notes",
+        "dueLabel",
+        "completed",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomCommand": {
+      "title": "CustomCommand",
+      "description": "User-defined voice shortcut mapped to an AI prompt, app, URL, or device action.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "triggerPhrase": {
+          "type": "string",
+          "description": "Trigger phrase (1-100 chars)."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["ai_prompt", "open_app", "open_url", "device_action"],
+          "description": "Type of action to execute."
+        },
+        "actionTarget": {
+          "type": "string",
+          "description": "Prompt text, app name, URL, or device command (1-400 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "triggerPhrase",
+        "actionType",
+        "actionTarget",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryFact": {
+      "title": "MemoryFact",
+      "description": "User-approved personal memory entry used to personalize AI replies.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["preference", "profile", "routine", "note"],
+          "description": "Memory category."
+        },
+        "fact": {
+          "type": "string",
+          "description": "User-editable personal fact (1-400 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "category", "fact", "createdAt", "updatedAt"]
+    },
+    "SmartDevice": {
+      "title": "SmartDevice",
+      "description": "Smart home device configuration with optional Matter/Home Assistant webhook endpoint.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Device display name (1-80 chars)."
+        },
+        "room": {
+          "type": "string",
+          "description": "Room label (1-60 chars)."
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["light", "plug", "thermostat", "appliance", "tv"],
+          "description": "Smart device category."
+        },
+        "powerState": {
+          "type": "string",
+          "enum": ["on", "off"],
+          "description": "Current power state."
+        },
+        "targetValue": {
+          "type": "integer",
+          "description": "Brightness percent or temperature value (0-100)."
+        },
+        "webhookEndpoint": {
+          "type": "string",
+          "description": "Optional HTTPS webhook endpoint for real smart home bridge control."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "room",
+        "deviceType",
+        "powerState",
+        "targetValue",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user's assistant profile and preferences."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "User's private assistant conversation history."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/AutomationRoutine" },
+      "description": "User's automation routines."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/SmartReminder" },
+      "description": "User's reminders and study tasks."
+    },
+    "/users/{userId}/commands/{commandId}": {
+      "schema": { "$ref": "#/entities/CustomCommand" },
+      "description": "User's custom voice shortcuts."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryFact" },
+      "description": "User's reviewable and deletable personal AI memories."
+    },
+    "/users/{userId}/smart_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/SmartDevice" },
+      "description": "User's smart home devices and webhook configurations."
+    }
+  }
+}

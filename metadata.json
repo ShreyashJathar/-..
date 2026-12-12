@@ -1,0 +1,6 @@
+{
+  "name": "Sam",
+  "description": "Sam — AI-powered personal voice assistant with custom wake-up commands, multilingual speech, Gemini intelligence, device controls, automation routines, AI vision, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
